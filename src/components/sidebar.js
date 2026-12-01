@@ -59,6 +59,7 @@ export function setupSidebar(sidebar, { onLogout } = {}) {
 
   sidebarToggle?.addEventListener('click', () => {
     const isCollapsed = sidebar.classList.toggle('is-collapsed')
+    sidebar.closest('.page-shell')?.classList.toggle('primary-sidebar-collapsed', isCollapsed)
     sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed))
     sidebarToggle.setAttribute(
       'aria-label',

@@ -1,53 +1,48 @@
 import { loginUser, storeAccessToken } from '../services/auth.js'
+import { renderField } from './form-field.js'
+import { renderModal } from './modal.js'
 
 export function renderLoginModal() {
-  return `
-    <div class="modal-backdrop" id="login-modal" hidden>
-      <section
-        class="login-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="login-modal-title"
-      >
-        <button class="modal-close" type="button" aria-label="Close login">×</button>
-        <h2 id="login-modal-title">Login</h2>
+  const form = `
+    <form class="login-form" id="login-form">
+      ${renderField({
+        label: 'Username',
+        name: 'identifier',
+        visuallyHidden: true,
+        autocomplete: 'username',
+        placeholder: 'Username',
+        pattern: '[^@]+',
+        title: 'Username must not contain @',
+        required: true,
+      })}
+      ${renderField({
+        label: 'Password',
+        name: 'password',
+        type: 'password',
+        visuallyHidden: true,
+        autocomplete: 'current-password',
+        placeholder: 'Password',
+        required: true,
+      })}
 
-        <form class="login-form" id="login-form">
-          <label class="field">
-            <span class="visually-hidden">Username</span>
-            <input
-              type="text"
-              name="identifier"
-              autocomplete="username"
-              placeholder="Username"
-              pattern="[^@]+"
-              title="Username must not contain @"
-              required
-            />
-          </label>
-
-          <label class="field">
-            <span class="visually-hidden">Password</span>
-            <input
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              placeholder="Password"
-              required
-            />
-          </label>
-
-          <button class="login-submit" type="submit">Login</button>
-          <p class="login-links">
-            <a href="/register">Create an account</a>
-            <span aria-hidden="true"> | </span>
-            <button class="forgot-password-link" type="button" disabled>Forgot Password?</button>
-          </p>
-          <p class="form-message" id="login-message" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-    </div>
+      <button class="login-submit" type="submit">Login</button>
+      <p class="login-links">
+        <a href="/register">Create an account</a>
+        <span aria-hidden="true"> | </span>
+        <button class="forgot-password-link" type="button" disabled>Forgot Password?</button>
+      </p>
+      <p class="form-message" id="login-message" role="status" aria-live="polite"></p>
+    </form>
   `
+
+  return renderModal({
+    id: 'login-modal',
+    className: 'login-modal',
+    title: 'Login',
+    titleId: 'login-modal-title',
+    closeLabel: 'Close login',
+    content: form,
+  })
 }
 
 export function setupLoginModal(app) {

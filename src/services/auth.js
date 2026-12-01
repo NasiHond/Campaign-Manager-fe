@@ -47,14 +47,27 @@ export async function loginUser({ identifier, password }) {
   return parseResponse(response)
 }
 
-export function storeAccessToken({ accessToken, user }) {
+export function storeAccessToken(response) {
+  const { accessToken, user } = response
   if (!accessToken) {
     throw new Error('Authentication response did not include an access token.')
   }
 
   window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
-  if (user) {
-    window.localStorage.setItem(USER_KEY, JSON.stringify(user))
+  const authenticatedUser = user || (
+    response.id !== undefined
+      ? {
+          id: response.id,
+          username: response.username,
+          email: response.email,
+        }
+      : null
+  )
+
+  if (authenticatedUser) {
+    window.localStorage.setItem(USER_KEY, JSON.stringify(authenticatedUser))
+  } else {
+    window.localStorage.removeItem(USER_KEY)
   }
   window.localStorage.setItem('campaign-manager-authenticated', 'true')
 }

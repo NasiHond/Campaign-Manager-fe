@@ -1,4 +1,6 @@
-import { renderSidebar, setupSidebar } from '../components/sidebar.js'
+import { setupSidebar } from '../components/sidebar.js'
+import { renderField } from '../components/form-field.js'
+import { renderPageShell, setupLogout } from '../components/page-shell.js'
 import { getStoredUser } from '../services/auth.js'
 
 export function renderProfile({ isLoggedIn = false } = {}) {
@@ -7,9 +9,9 @@ export function renderProfile({ isLoggedIn = false } = {}) {
     ? '<img class="profile-image" src="https://yt3.googleusercontent.com/JV8VdQFA7eZk5H1cRxHyIdLKQ5wD6EBywjxLzrne2EpY9LSiVgtapvh0iQA6plVNxdIKNxK0NRU=s160-c-k-c0x00ffffff-no-rj" alt="Profile" />'
     : 'Profile image'
 
-  return `
-    <main class="page-shell">
-      ${renderSidebar({ isLoggedIn })}
+  return renderPageShell({
+    isLoggedIn,
+    content: `
       <section class="profile-page" aria-labelledby="profile-title">
         <h1 id="profile-title">Profile</h1>
 
@@ -21,18 +23,12 @@ export function renderProfile({ isLoggedIn = false } = {}) {
         </button>
 
         <div class="profile-fields">
-          <label class="field">
-            <span>Username</span>
-            <input id="profile-username" type="text" placeholder="Username" disabled />
-          </label>
-          <label class="field">
-            <span>Email</span>
-            <input id="profile-email" type="email" placeholder="Email" disabled />
-          </label>
+          ${renderField({ label: 'Username', name: 'username', type: 'text', className: 'profile-field', id: 'profile-username', placeholder: 'Username', disabled: true })}
+          ${renderField({ label: 'Email', name: 'email', type: 'email', className: 'profile-field', id: 'profile-email', placeholder: 'Email', disabled: true })}
         </div>
       </section>
-    </main>
-  `
+    `,
+  })
 }
 
 export function setupProfile(app) {
@@ -41,11 +37,8 @@ export function setupProfile(app) {
   app.querySelector('#profile-email').value = user?.email || ''
 
   setupSidebar(app.querySelector('.sidebar'), {
-    onLogout: () => {
-      window.localStorage.removeItem('campaign-manager-access-token')
-      window.localStorage.removeItem('campaign-manager-user')
-      window.localStorage.removeItem('campaign-manager-authenticated')
+    onLogout: setupLogout(() => {
       window.location.href = '/'
-    },
+    }),
   })
 }

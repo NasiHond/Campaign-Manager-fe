@@ -1,23 +1,21 @@
+import { renderButton } from './button.js'
+import { renderModal } from './modal.js'
+
 export function renderConfirmModal() {
-  return `
-    <div class="modal-backdrop" data-confirm-modal hidden>
-      <section
-        class="campaign-modal confirm-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-modal-title"
-        aria-describedby="confirm-modal-message"
-      >
-        <button class="modal-close" type="button" aria-label="Close confirmation">×</button>
-        <h2 id="confirm-modal-title"></h2>
-        <p id="confirm-modal-message"></p>
-        <div class="confirm-modal-actions">
-          <button type="button" data-confirm-cancel>Cancel</button>
-          <button type="button" data-confirm-submit>Confirm</button>
-        </div>
-      </section>
-    </div>
-  `
+  return renderModal({
+    className: 'campaign-modal confirm-modal',
+    title: '',
+    titleId: 'confirm-modal-title',
+    closeLabel: 'Close confirmation',
+    backdropAttributes: { 'data-confirm-modal': '' },
+    content: `
+      <p id="confirm-modal-message"></p>
+      <div class="confirm-modal-actions">
+        ${renderButton({ label: 'Cancel', attributes: { 'data-confirm-cancel': '' } })}
+        ${renderButton({ label: 'Confirm', attributes: { 'data-confirm-submit': '' } })}
+      </div>
+    `,
+  })
 }
 
 export function setupConfirmModal(modal, { onConfirm } = {}) {

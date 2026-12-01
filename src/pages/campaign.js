@@ -1,5 +1,8 @@
-import { renderSidebar, setupSidebar } from '../components/sidebar.js'
+import { setupSidebar } from '../components/sidebar.js'
 import { renderConfirmModal, setupConfirmModal } from '../components/confirm-modal.js'
+import { renderField } from '../components/form-field.js'
+import { renderModal, setupModal } from '../components/modal.js'
+import { renderPageShell, setupLogout } from '../components/page-shell.js'
 import {
   fetchCampaign,
   deleteCampaign,
@@ -11,9 +14,9 @@ import { createInvite, revokeInvite } from '../services/invites.js'
 import { getStoredUser } from '../services/auth.js'
 
 export function renderCampaign({ isLoggedIn = false } = {}) {
-  return `
-    <main class="page-shell">
-      ${renderSidebar({ isLoggedIn })}
+  return renderPageShell({
+    isLoggedIn,
+    content: `
       <section class="campaign-page" aria-labelledby="campaign-title">
         <div class="campaign-heading">
           <h1 id="campaign-title">Loading campaign...</h1>
@@ -58,75 +61,47 @@ export function renderCampaign({ isLoggedIn = false } = {}) {
         <button class="view-participants-button" type="button" data-action="view-participants" hidden>
           View participants
         </button>
-        <div class="modal-backdrop" id="invite-modal" hidden>
-          <section
-            class="campaign-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="invite-modal-title"
-          >
-            <button class="modal-close" type="button" aria-label="Close invite form">×</button>
-            <h2 id="invite-modal-title">Invite user</h2>
+        ${renderModal({
+          id: 'invite-modal',
+          title: 'Invite user',
+          titleId: 'invite-modal-title',
+          closeLabel: 'Close invite form',
+          content: `
             <form class="campaign-form" id="invite-form">
-              <label class="field">
-                <span>User identifier</span>
-                <input
-                  type="text"
-                  name="identifier"
-                  placeholder="Username or email"
-                  required
-                />
-              </label>
-              <label class="field">
-                <span>Role</span>
-                <select name="role" required>
-                  <option value="AUTHOR">AUTHOR</option>
-                  <option value="PARTICIPANT">PARTICIPANT</option>
-                </select>
-              </label>
+              ${renderField({ label: 'User identifier', name: 'identifier', placeholder: 'Username or email', required: true })}
+              ${renderField({ label: 'Role', name: 'role', control: 'select', options: [{ value: 'AUTHOR' }, { value: 'PARTICIPANT' }], required: true })}
               <button type="submit">Send invite</button>
               <p class="form-message" id="invite-message" role="status" aria-live="polite"></p>
             </form>
-          </section>
-        </div>
-        <div class="modal-backdrop" id="campaign-invites-modal" hidden>
-          <section
-            class="campaign-modal campaign-invites-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="campaign-invites-modal-title"
-          >
-            <button class="modal-close" type="button" aria-label="Close campaign invites">×</button>
-            <h2 id="campaign-invites-modal-title">Campaign invites</h2>
-            <div data-campaign-invites-content></div>
-          </section>
-        </div>
-        <div class="modal-backdrop" id="campaign-participants-modal" hidden>
-          <section
-            class="campaign-modal campaign-participants-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="campaign-participants-modal-title"
-          >
-            <button class="modal-close" type="button" aria-label="Close campaign participants">×</button>
-            <h2 id="campaign-participants-modal-title">Campaign participants</h2>
-            <div data-campaign-participants-content></div>
-          </section>
-        </div>
+          `,
+        })}
+        ${renderModal({
+          id: 'campaign-invites-modal',
+          className: 'campaign-modal campaign-invites-modal',
+          title: 'Campaign invites',
+          titleId: 'campaign-invites-modal-title',
+          closeLabel: 'Close campaign invites',
+          content: '<div data-campaign-invites-content></div>',
+        })}
+        ${renderModal({
+          id: 'campaign-participants-modal',
+          className: 'campaign-modal campaign-participants-modal',
+          title: 'Campaign participants',
+          titleId: 'campaign-participants-modal-title',
+          closeLabel: 'Close campaign participants',
+          content: '<div data-campaign-participants-content></div>',
+        })}
         ${renderConfirmModal()}
       </section>
-    </main>
-  `
+    `,
+  })
 }
 
 export function setupCampaign(app) {
   setupSidebar(app.querySelector('.sidebar'), {
-    onLogout: () => {
-      window.localStorage.removeItem('campaign-manager-access-token')
-      window.localStorage.removeItem('campaign-manager-user')
-      window.localStorage.removeItem('campaign-manager-authenticated')
+    onLogout: setupLogout(() => {
       window.location.href = '/'
-    },
+    }),
   })
 
   const title = app.querySelector('#campaign-title')
@@ -140,15 +115,12 @@ export function setupCampaign(app) {
   const manageInvitesButton = app.querySelector('[data-action="manage-invites"]')
   const participantsButton = app.querySelector('[data-action="view-participants"]')
   const inviteModal = app.querySelector('#invite-modal')
-  const inviteCloseButton = inviteModal.querySelector('.modal-close')
   const inviteForm = app.querySelector('#invite-form')
   const inviteMessage = app.querySelector('#invite-message')
   const campaignInvitesModal = app.querySelector('#campaign-invites-modal')
   const campaignInvitesContent = app.querySelector('[data-campaign-invites-content]')
-  const campaignInvitesCloseButton = campaignInvitesModal.querySelector('.modal-close')
   const campaignParticipantsModal = app.querySelector('#campaign-participants-modal')
   const campaignParticipantsContent = app.querySelector('[data-campaign-participants-content]')
-  const campaignParticipantsCloseButton = campaignParticipantsModal.querySelector('.modal-close')
   const confirmModal = app.querySelector('[data-confirm-modal]')
   const campaignId = new URLSearchParams(window.location.search).get('campaignId')
 
@@ -259,22 +231,17 @@ export function setupCampaign(app) {
     }
   })
 
-  const closeInviteModal = () => {
-    inviteModal.hidden = true
-    inviteMessage.textContent = ''
-    inviteMessage.classList.remove('is-error')
-    inviteForm.reset()
-  }
+  const inviteDialog = setupModal(inviteModal, {
+    reset: () => {
+      inviteMessage.textContent = ''
+      inviteMessage.classList.remove('is-error')
+      inviteForm.reset()
+    },
+  })
 
   inviteButton.addEventListener('click', () => {
-    inviteModal.hidden = false
+    inviteDialog.open()
     inviteForm.querySelector('input').focus()
-  })
-  inviteCloseButton.addEventListener('click', closeInviteModal)
-  inviteModal.addEventListener('click', (event) => {
-    if (event.target === inviteModal) {
-      closeInviteModal()
-    }
   })
 
   inviteForm.addEventListener('submit', async (event) => {
@@ -298,13 +265,12 @@ export function setupCampaign(app) {
     }
   })
 
-  const closeCampaignInvitesModal = () => {
-    campaignInvitesModal.hidden = true
-    campaignInvitesContent.replaceChildren()
-  }
+  const campaignInvitesDialog = setupModal(campaignInvitesModal, {
+    reset: () => campaignInvitesContent.replaceChildren(),
+  })
 
   manageInvitesButton.addEventListener('click', async () => {
-    campaignInvitesModal.hidden = false
+    campaignInvitesDialog.open()
     campaignInvitesContent.innerHTML = '<p class="invites-message">Loading invites...</p>'
 
     try {
@@ -316,17 +282,9 @@ export function setupCampaign(app) {
       `
     }
   })
-  campaignInvitesCloseButton.addEventListener('click', closeCampaignInvitesModal)
-  campaignInvitesModal.addEventListener('click', (event) => {
-    if (event.target === campaignInvitesModal) {
-      closeCampaignInvitesModal()
-    }
+  const campaignParticipantsDialog = setupModal(campaignParticipantsModal, {
+    reset: () => campaignParticipantsContent.replaceChildren(),
   })
-
-  const closeCampaignParticipantsModal = () => {
-    campaignParticipantsModal.hidden = true
-    campaignParticipantsContent.replaceChildren()
-  }
 
   const refreshParticipants = async () => {
     campaign = await fetchCampaign(campaignId)
@@ -341,7 +299,7 @@ export function setupCampaign(app) {
   }
 
   participantsButton.addEventListener('click', () => {
-    campaignParticipantsModal.hidden = false
+    campaignParticipantsDialog.open()
     setupCampaignParticipants(
       campaignParticipantsContent,
       campaign?.participants,
@@ -350,12 +308,6 @@ export function setupCampaign(app) {
       confirmation,
       refreshParticipants,
     )
-  })
-  campaignParticipantsCloseButton.addEventListener('click', closeCampaignParticipantsModal)
-  campaignParticipantsModal.addEventListener('click', (event) => {
-    if (event.target === campaignParticipantsModal) {
-      closeCampaignParticipantsModal()
-    }
   })
 }
 
@@ -574,8 +526,29 @@ function isCampaignOwner(campaign) {
     return false
   }
 
-  if (campaign.ownerId !== undefined && campaign.ownerId !== null) {
-    return String(campaign.ownerId) === String(currentUser.id)
+  const currentUserIds = [
+    currentUser.id,
+    currentUser.userId,
+    currentUser.user?.id,
+    currentUser.user?.userId,
+  ]
+    .filter((id) => id !== undefined && id !== null)
+    .map(String)
+  const currentUserNames = [
+    currentUser.username,
+    currentUser.email,
+    currentUser.user?.username,
+    currentUser.user?.email,
+  ]
+    .filter(Boolean)
+    .map(String)
+
+  if (
+    campaign.ownerId !== undefined
+    && campaign.ownerId !== null
+    && currentUserIds.includes(String(campaign.ownerId))
+  ) {
+    return true
   }
 
   if (!campaign.participants) {
@@ -584,21 +557,26 @@ function isCampaignOwner(campaign) {
 
   if (Array.isArray(campaign.participants)) {
     return campaign.participants.some((participant) => (
-      participant?.role === 'OWNER'
+      String(participant?.role || '').toUpperCase() === 'OWNER'
       && (
-        String(participant.user?.id ?? participant.id) === String(currentUser.id)
-        || participant.user?.username === currentUser.username
-        || participant.user?.email === currentUser.email
+        currentUserIds.includes(String(
+          participant?.user?.id
+          ?? participant?.user?.userId
+          ?? participant?.userId
+          ?? participant?.id,
+        ))
+        || currentUserNames.includes(String(
+          participant?.user?.username
+          ?? participant?.username
+          ?? participant?.user?.email
+          ?? participant?.email,
+        ))
       )
     ))
   }
 
   return Object.entries(campaign.participants).some(([participant, role]) => (
-    role === 'OWNER'
-    && (
-      participant === String(currentUser.id)
-      || participant === currentUser.username
-      || participant === currentUser.email
-    )
+    String(role || '').toUpperCase() === 'OWNER'
+    && (currentUserIds.includes(String(participant)) || currentUserNames.includes(String(participant)))
   ))
 }
