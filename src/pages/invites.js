@@ -1,28 +1,26 @@
-import { renderSidebar, setupSidebar } from '../components/sidebar.js'
+import { setupSidebar } from '../components/sidebar.js'
+import { renderPageShell, setupLogout } from '../components/page-shell.js'
 import { acceptInvite, declineInvite, fetchInvites } from '../services/invites.js'
 
 export function renderInvites({ isLoggedIn = false } = {}) {
-  return `
-    <main class="page-shell">
-      ${renderSidebar({ isLoggedIn })}
+  return renderPageShell({
+    isLoggedIn,
+    content: `
       <section class="invites-page" aria-labelledby="invites-title">
         <h1 id="invites-title">Campaign invites</h1>
         <div class="invites-list" data-invites-list>
           <p class="invites-message">Loading invites...</p>
         </div>
       </section>
-    </main>
-  `
+    `,
+  })
 }
 
 export function setupInvites(app) {
   const sidebarSetup = setupSidebar(app.querySelector('.sidebar'), {
-    onLogout: () => {
-      window.localStorage.removeItem('campaign-manager-access-token')
-      window.localStorage.removeItem('campaign-manager-user')
-      window.localStorage.removeItem('campaign-manager-authenticated')
+    onLogout: setupLogout(() => {
       window.location.href = '/'
-    },
+    }),
   })
 
   const invitesList = app.querySelector('[data-invites-list]')
