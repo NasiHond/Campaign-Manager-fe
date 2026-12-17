@@ -74,6 +74,24 @@ export async function updateStorageNode({ id, name, sortOrder = 0 }) {
   return parseResponse(response)
 }
 
+export async function updateStorageNodeSortOrder({ id, parentNodeId = null, sortOrder }) {
+  const accessToken = getAccessToken()
+  if (!accessToken) {
+    throw new Error('You must be logged in to reorder storage nodes.')
+  }
+
+  const response = await fetch(`${API_BASE_URL}/nodes/sort-order`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ id, parentNodeId, sortOrder }),
+  })
+
+  return parseResponse(response)
+}
+
 export async function deleteStorageNode(id) {
   const accessToken = getAccessToken()
   if (!accessToken) {
